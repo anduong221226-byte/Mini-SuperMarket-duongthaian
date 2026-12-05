@@ -1,23 +1,42 @@
-﻿using System.Net.Http.Json;
+﻿using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace MiniSupermarket.WinForms
 {
     public partial class FormCustomerManagement : Form
     {
-        // Kết nối đến API /api/customers (port phải khớp với Backend)
-        private static readonly HttpClient _client = new HttpClient
+        // HttpClient gắn sẵn Bearer Token lấy từ SessionManager (đăng nhập xong mới mở Form này)
+        private readonly HttpClient _client;
+
+        // Cấu hình HttpClient có gắn kèm Token bảo mật (Bearer Authentication)
+        private HttpClient GetAuthenticatedClient()
         {
-            BaseAddress = new Uri("https://localhost:7123/api/")
-        };
+            var client = new HttpClient { BaseAddress = new Uri(ApiClientService.BaseUrl) };
+            if (!string.IsNullOrEmpty(SessionManager.JwtToken))
+            {
+                client.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", SessionManager.JwtToken);
+            }
+            return client;
+        }
 
         public FormCustomerManagement()
         {
             InitializeComponent();
+            _client = GetAuthenticatedClient();
             cboMembershipRank.SelectedIndex = 0; // Mặc định "Chuẩn"
         }
 
         private async void FormCustomerManagement_Load(object? sender, EventArgs e)
         {
+            // Phân quyền giao diện: chỉ Admin mới được thao tác nút Xóa khách hàng
+            if (SessionManager.CurrentRole != "Admin")
+            {
+                btnDelete.Enabled = false;
+                btnDelete.Text = "Xóa (Chỉ Admin)";
+            }
+            // Hiển thị vai trò đang đăng nhập trên tiêu đề Form
+            this.Text = $"Quản lý Khách hàng - Quyền hiện tại: {SessionManager.CurrentRole}";
             await LoadCustomersAsync();
         }
 
@@ -80,7 +99,8 @@ namespace MiniSupermarket.WinForms
                 else
                 {
                     // 409 Conflict (trùng SĐT) hoặc 400 BadRequest
-                    MessageBox.Show("Thêm mới thất bại! Kiểm tra lại thông tin hoặc số điện thoại bị trùng.", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    string err = await ApiClientService.DescribeErrorAsync(response, "Thêm mới thất bại! Kiểm tra lại thông tin hoặc số điện thoại bị trùng.");
+                    MessageBox.Show(err, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
             catch (Exception ex)
@@ -122,7 +142,8 @@ namespace MiniSupermarket.WinForms
                 }
                 else
                 {
-                    MessageBox.Show("Cập nhật thất bại!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    string err = await ApiClientService.DescribeErrorAsync(response, "Cập nhật thất bại!");
+                    MessageBox.Show(err, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
             catch (Exception ex)
@@ -155,7 +176,8 @@ namespace MiniSupermarket.WinForms
                 }
                 else
                 {
-                    MessageBox.Show("Xóa thất bại!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    string err = await ApiClientService.DescribeErrorAsync(response, "Xóa thất bại!");
+                    MessageBox.Show(err, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
             catch (Exception ex)
@@ -179,8 +201,13 @@ namespace MiniSupermarket.WinForms
                 var result = await _client.GetFromJsonAsync<List<CustomerDto>>($"customers/search?keyword={Uri.EscapeDataString(keyword)}");
                 dgvCustomers.DataSource = result;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                if (ex.Message.Contains("401") || ex.Message.Contains("403"))
+                {
+                    MessageBox.Show("Không có quyền truy cập hoặc phiên đăng nhập đã hết hạn!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
                 MessageBox.Show("Không tìm thấy khách hàng phù hợp!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }

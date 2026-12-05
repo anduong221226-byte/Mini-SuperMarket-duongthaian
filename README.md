@@ -1,6 +1,6 @@
-# Mini-SuperMarket-hotensinhvien
+﻿# Mini-SuperMarket-hotensinhvien
 
-Bài thực hành Buổi 1 – Lập trình Ứng dụng .NET Core.
+Bài thực hành Buổi 1 + Buổi 2 – Lập trình Ứng dụng .NET Core (Buổi 2: Bảo mật & Phân quyền JWT).
 Hệ thống quản lý siêu thị mini gồm **Web API (ASP.NET Core, .NET 8)** và **WinForms Client**.
 
 > Sinh viên: *(họ tên)* – MSSV: *(mã số)* – Lớp: *(lớp)*
@@ -17,10 +17,21 @@ Hệ thống quản lý siêu thị mini gồm **Web API (ASP.NET Core, .NET 8)*
 - **Categories (Nhóm hàng):** Xem, xem theo ID, tìm kiếm theo tên, thêm, sửa, xóa.
 - **Customers (Khách hàng thân thiết):** Xem, xem theo ID, tìm kiếm theo tên/SĐT, thêm (kiểm tra trùng SĐT → `409 Conflict`), sửa, xóa.
 
+- **Buổi 2 – Bảo mật JWT & Phân quyền:**
+  - `AuthController` (`POST /api/auth/login`) cấp JWT (HS256, hạn 2 giờ). Tài khoản mẫu: `admin / 123456` (Admin), `cashier / 123456` (Cashier).
+  - Cấu hình `JwtBearer` trong `Program.cs`; Swagger có nút **Authorize** để dán Bearer token.
+  - `CategoriesController` gắn `[Authorize]`, thêm `admin-dashboard` (chỉ Admin) và `staff-pos` (Admin, Cashier).
+  - `CustomersController` gắn `[Authorize(Roles = "Admin,Cashier")]`, riêng `DELETE` chỉ **Admin**.
+  - `Customer.cs` có Data Annotations (`Required`, `StringLength`, `RegularExpression`, `Range`) → API tự trả `400 BadRequest`.
+  - WinForms: `FormLogin` (màn hình khởi chạy), `SessionManager` + `ApiClientService`, đính kèm `Bearer Token` ở mọi lời gọi API, khóa nút **Xóa** khi đăng nhập bằng Cashier.
+
 ## Endpoints
 
 | Method | URL | Mô tả |
 |---|---|---|
+| POST | `/api/auth/login` | Đăng nhập, nhận JWT |
+| GET | `/api/categories/admin-dashboard` | Chỉ Admin |
+| GET | `/api/categories/staff-pos` | Admin, Cashier |
 | GET | `/api/categories` | Danh sách nhóm hàng |
 | GET | `/api/categories/{id}` | Chi tiết |
 | GET | `/api/categories/search?keyword=` | Tìm kiếm |
@@ -39,9 +50,22 @@ Hệ thống quản lý siêu thị mini gồm **Web API (ASP.NET Core, .NET 8)*
 1. Mở `Mini-SuperMarket-hotensinhvien.sln` bằng Visual Studio 2022 (cần workload *ASP.NET* và *.NET desktop*).
 2. Chuột phải Solution → **Configure Startup Projects** → **Multiple startup projects** → đặt cả `MiniSupermarket.API` và `MiniSupermarket.WinForms` là **Start** (API đặt lên trước).
 3. Nhấn **F5**. Swagger mở tại `https://localhost:7123/swagger`.
-4. Trong WinForms, chọn *Quản lý Nhóm hàng* hoặc *Quản lý Khách hàng*.
+4. WinForms mở màn hình **Đăng nhập** (`admin / 123456` hoặc `cashier / 123456`), sau đó chọn *Quản lý Nhóm hàng* hoặc *Quản lý Khách hàng*.
 
 > Nếu API chạy port khác 7123, sửa `BaseAddress` trong `FormCategoryManagement.cs` và `FormCustomerManagement.cs`.
+
+## Kết quả kiểm thử Buổi 2 (Swagger)
+
+| Kịch bản | Kết quả |
+|---|---|
+| `GET /api/categories` không token | 401 Unauthorized |
+| cashier → `GET /api/categories/staff-pos` | 200 OK |
+| cashier → `GET /api/categories/admin-dashboard` | 403 Forbidden |
+| admin → `GET /api/categories/admin-dashboard` | 200 OK |
+| `GET /api/customers` không token | 401 Unauthorized |
+| cashier → `POST /api/customers` (SĐT `12345` hoặc RewardPoints `-10`) | 400 BadRequest |
+| cashier → `DELETE /api/customers/1` | 403 Forbidden |
+| admin → `DELETE /api/customers/1` | 204 NoContent |
 
 ## Ảnh chụp kết quả
 

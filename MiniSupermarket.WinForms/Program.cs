@@ -6,7 +6,7 @@
         static void Main()
         {
             ApplicationConfiguration.Initialize();
-            Application.Run(new FormMain()); // Form menu chính, mở 2 phân hệ
+            Application.Run(new FormLogin()); // Đăng nhập trước, sau đó mới vào FormMain
         }
     }
 }
