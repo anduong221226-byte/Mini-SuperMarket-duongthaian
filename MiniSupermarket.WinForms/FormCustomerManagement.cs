@@ -8,6 +8,12 @@ namespace MiniSupermarket.WinForms
         // HttpClient gắn sẵn Bearer Token lấy từ SessionManager (đăng nhập xong mới mở Form này)
         private readonly HttpClient _client;
 
+        // Phân trang
+        private const int PageSize = 3;      // số dòng mỗi trang (đổi tùy ý)
+        private int _page = 1;
+        private string _keyword = string.Empty;
+        private PagerBar _pager = null!;
+
         // Cấu hình HttpClient có gắn kèm Token bảo mật (Bearer Authentication)
         private HttpClient GetAuthenticatedClient()
         {
@@ -25,16 +31,14 @@ namespace MiniSupermarket.WinForms
             InitializeComponent();
             _client = GetAuthenticatedClient();
             cboMembershipRank.SelectedIndex = 0; // Mặc định "Chuẩn"
+            _pager = new PagerBar(this,
+                async () => { _page--; await LoadCustomersAsync(); },
+                async () => { _page++; await LoadCustomersAsync(); });
         }
 
         private async void FormCustomerManagement_Load(object? sender, EventArgs e)
         {
-            // Phân quyền giao diện: chỉ Admin mới được thao tác nút Xóa khách hàng
-            if (SessionManager.CurrentRole != "Admin")
-            {
-                btnDelete.Enabled = false;
-                btnDelete.Text = "Xóa (Chỉ Admin)";
-            }
+            // Admin và Cashier đều dùng được nút Xóa (Customer không vào được Form này)
             // Hiển thị vai trò đang đăng nhập trên tiêu đề Form
             this.Text = $"Quản lý Khách hàng - Quyền hiện tại: {SessionManager.CurrentRole}";
             await LoadCustomersAsync();
@@ -44,8 +48,24 @@ namespace MiniSupermarket.WinForms
         {
             try
             {
-                var customers = await _client.GetFromJsonAsync<List<CustomerDto>>("customers");
-                dgvCustomers.DataSource = customers;
+                string url = string.IsNullOrEmpty(_keyword)
+                    ? $"customers?page={_page}&pageSize={PageSize}"
+                    : $"customers/search?keyword={Uri.EscapeDataString(_keyword)}&page={_page}&pageSize={PageSize}";
+
+                var result = await _client.GetFromJsonAsync<PagedResultDto<CustomerDto>>(url);
+                if (result == null) return;
+
+                // Xóa hết dòng ở trang cuối -> lùi về trang cuối còn dữ liệu
+                int totalPages = Math.Max(1, result.TotalPages);
+                if (_page > totalPages)
+                {
+                    _page = totalPages;
+                    await LoadCustomersAsync();
+                    return;
+                }
+
+                dgvCustomers.DataSource = result.Items;
+                _pager.Update(_page, totalPages, result.TotalCount);
             }
             catch (Exception ex)
             {
@@ -189,27 +209,10 @@ namespace MiniSupermarket.WinForms
         // TÌM KIẾM theo Tên hoặc Số điện thoại
         private async void btnSearch_Click(object? sender, EventArgs e)
         {
-            string keyword = txtKeyword.Text.Trim();
-            if (string.IsNullOrEmpty(keyword))
-            {
-                await LoadCustomersAsync();
-                return;
-            }
-
-            try
-            {
-                var result = await _client.GetFromJsonAsync<List<CustomerDto>>($"customers/search?keyword={Uri.EscapeDataString(keyword)}");
-                dgvCustomers.DataSource = result;
-            }
-            catch (Exception ex)
-            {
-                if (ex.Message.Contains("401") || ex.Message.Contains("403"))
-                {
-                    MessageBox.Show("Không có quyền truy cập hoặc phiên đăng nhập đã hết hạn!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
-                MessageBox.Show("Không tìm thấy khách hàng phù hợp!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
+            // Tìm kiếm mới -> về trang 1 (ô trống = xem toàn bộ)
+            _keyword = txtKeyword.Text.Trim();
+            _page = 1;
+            await LoadCustomersAsync();
         }
 
         private void ClearInputs()

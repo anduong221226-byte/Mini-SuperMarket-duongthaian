@@ -20,10 +20,13 @@ namespace MiniSupermarket.API.Controllers
         };
 
         // 1. READ: Lấy toàn bộ danh sách nhóm hàng (GET /api/categories)
+        // Không có page -> trả toàn bộ; có ?page=1&pageSize=10 -> trả kết quả phân trang
         [HttpGet]
-        public IActionResult GetAll()
+        public IActionResult GetAll([FromQuery] int? page, [FromQuery] int? pageSize)
         {
-            return Ok(_categories); // 200 OK kèm danh sách JSON
+            var ordered = _categories.OrderBy(c => c.CategoryId);
+            if (page == null) return Ok(ordered.ToList()); // 200 OK kèm danh sách JSON
+            return Ok(PagedResult<Category>.Create(ordered, page.Value, pageSize ?? 10));
         }
 
         // 2. READ: Lấy chi tiết một nhóm hàng theo ID (GET /api/categories/{id})
@@ -40,7 +43,7 @@ namespace MiniSupermarket.API.Controllers
 
         // 3. SEARCH: Tìm kiếm theo từ khóa (GET /api/categories/search?keyword=...)
         [HttpGet("search")]
-        public IActionResult Search([FromQuery] string keyword)
+        public IActionResult Search([FromQuery] string keyword, [FromQuery] int? page, [FromQuery] int? pageSize)
         {
             if (string.IsNullOrWhiteSpace(keyword))
             {
@@ -50,9 +53,11 @@ namespace MiniSupermarket.API.Controllers
             // Lọc theo tên chứa từ khóa (không phân biệt hoa/thường)
             var result = _categories
                 .Where(c => c.CategoryName.Contains(keyword, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(c => c.CategoryId)
                 .ToList();
 
-            return Ok(result);
+            if (page == null) return Ok(result);
+            return Ok(PagedResult<Category>.Create(result, page.Value, pageSize ?? 10));
         }
 
         // 4. CREATE: Thêm mới nhóm hàng (POST /api/categories) - Admin, Cashier
@@ -90,9 +95,9 @@ namespace MiniSupermarket.API.Controllers
             return NoContent(); // 204
         }
 
-        // 6. DELETE: Xóa nhóm hàng (DELETE /api/categories/{id}) - chỉ Admin
+        // 6. DELETE: Xóa nhóm hàng (DELETE /api/categories/{id}) - Admin, Cashier
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Cashier")]
         public IActionResult Delete(int id)
         {
             var cat = _categories.FirstOrDefault(c => c.CategoryId == id);

@@ -19,16 +19,19 @@ Hệ thống quản lý siêu thị mini gồm **Web API (ASP.NET Core, .NET 8)*
 
 - **Đăng xuất & phân quyền 3 vai trò:**
   - Thêm tài khoản `customer / 123456` (Customer – khách hàng): chỉ **xem** Nhóm hàng, không vào được Quản lý Khách hàng (API trả 403).
-  - Nhóm hàng: GET mọi role đã đăng nhập; POST/PUT: Admin, Cashier; DELETE: chỉ Admin.
+  - Nhóm hàng: GET mọi role đã đăng nhập; POST/PUT/DELETE: Admin, Cashier (Customer chỉ xem).
   - `FormMain` có nút **Đăng xuất**: xóa Token/Role trong `SessionManager`, đóng các form con, quay về `FormLogin`.
+
+- **Phân trang:** `GET /api/customers` và `GET /api/categories` (cả `/search`) nhận `?page=1&pageSize=10` và trả `{ items, totalCount, page, pageSize, totalPages }`; không truyền `page` thì trả toàn bộ danh sách như cũ. WinForms có nút **< Trước / Sau >** và nhãn "Trang x/y" (đổi `PageSize` ở đầu mỗi Form).
+  - `FormMain` có nút **Bảng điều khiển Admin** (gọi `/api/categories/admin-dashboard`), chỉ Admin dùng được.
 
 - **Buổi 2 – Bảo mật JWT & Phân quyền:**
   - `AuthController` (`POST /api/auth/login`) cấp JWT (HS256, hạn 2 giờ). Tài khoản mẫu: `admin / 123456` (Admin), `cashier / 123456` (Cashier).
   - Cấu hình `JwtBearer` trong `Program.cs`; Swagger có nút **Authorize** để dán Bearer token.
   - `CategoriesController` gắn `[Authorize]`, thêm `admin-dashboard` (chỉ Admin) và `staff-pos` (Admin, Cashier).
-  - `CustomersController` gắn `[Authorize(Roles = "Admin,Cashier")]`, riêng `DELETE` chỉ **Admin**.
+  - `CustomersController` gắn `[Authorize(Roles = "Admin,Cashier")]`, `DELETE` cho **Admin** và **Cashier**.
   - `Customer.cs` có Data Annotations (`Required`, `StringLength`, `RegularExpression`, `Range`) → API tự trả `400 BadRequest`.
-  - WinForms: `FormLogin` (màn hình khởi chạy), `SessionManager` + `ApiClientService`, đính kèm `Bearer Token` ở mọi lời gọi API, khóa nút **Xóa** khi đăng nhập bằng Cashier.
+  - WinForms: `FormLogin` (màn hình khởi chạy), `SessionManager` + `ApiClientService`, đính kèm `Bearer Token` ở mọi lời gọi API, nút **Xóa** dùng được với Admin và Cashier.
 
 ## Endpoints
 
@@ -69,7 +72,7 @@ Hệ thống quản lý siêu thị mini gồm **Web API (ASP.NET Core, .NET 8)*
 | admin → `GET /api/categories/admin-dashboard` | 200 OK |
 | `GET /api/customers` không token | 401 Unauthorized |
 | cashier → `POST /api/customers` (SĐT `12345` hoặc RewardPoints `-10`) | 400 BadRequest |
-| cashier → `DELETE /api/customers/1` | 403 Forbidden |
+| cashier → `DELETE /api/customers/1` | 204 NoContent |
 | admin → `DELETE /api/customers/1` | 204 NoContent |
 
 ## Ảnh chụp kết quả

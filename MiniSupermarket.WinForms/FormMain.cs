@@ -10,7 +10,7 @@
         {
             Text = $"Mini Supermarket - Menu chính ({SessionManager.CurrentRole})";
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(360, 290);
+            ClientSize = new Size(360, 350);
 
             var lblRole = new Label
             {
@@ -21,7 +21,15 @@
             };
             var btnCategory = new Button { Text = SessionManager.IsCustomer ? "Xem Nhóm hàng" : "Quản lý Nhóm hàng", Location = new Point(60, 45), Size = new Size(240, 45) };
             var btnCustomer = new Button { Text = "Quản lý Khách hàng", Location = new Point(60, 105), Size = new Size(240, 45) };
-            var btnLogout = new Button { Text = "Đăng xuất", Location = new Point(60, 215), Size = new Size(240, 45) };
+            var btnAdmin = new Button { Text = "Bảng điều khiển Admin", Location = new Point(60, 165), Size = new Size(240, 45) };
+            var btnLogout = new Button { Text = "Đăng xuất", Location = new Point(60, 275), Size = new Size(240, 45) };
+
+            // Chỉ Admin được dùng chức năng quản trị (API /categories/admin-dashboard trả 403 với role khác)
+            if (!SessionManager.IsAdmin)
+            {
+                btnAdmin.Enabled = false;
+                btnAdmin.Text = "Bảng điều khiển (Chỉ Admin)";
+            }
 
             // Phân quyền giao diện: Customer không được vào phân hệ Quản lý Khách hàng (API cũng trả 403)
             if (SessionManager.IsCustomer)
@@ -33,11 +41,26 @@
             // Show(this): form con thuộc FormMain -> tự đóng theo khi đăng xuất
             btnCategory.Click += (s, e) => new FormCategoryManagement().Show(this);
             btnCustomer.Click += (s, e) => new FormCustomerManagement().Show(this);
+            btnAdmin.Click += async (s, e) =>
+            {
+                try
+                {
+                    string json = await ApiClientService.GetDataWithTokenAsync("categories/admin-dashboard");
+                    using var doc = System.Text.Json.JsonDocument.Parse(json);
+                    MessageBox.Show(doc.RootElement.GetProperty("message").GetString(), "Admin",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            };
             btnLogout.Click += (s, e) => Logout();
 
             Controls.Add(lblRole);
             Controls.Add(btnCategory);
             Controls.Add(btnCustomer);
+            Controls.Add(btnAdmin);
             Controls.Add(btnLogout);
         }
 

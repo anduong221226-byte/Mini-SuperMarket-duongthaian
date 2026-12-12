@@ -19,11 +19,14 @@ namespace MiniSupermarket.API.Controllers
             new Customer { CustomerId = 5, CustomerName = "Võ Thành Nam", PhoneNumber = "0909567890", Address = "Quận Phú Nhuận, TP. HCM", RewardPoints = 80, MembershipRank = "Bạc" }
         };
 
-        // 1. READ: Lấy toàn bộ danh sách khách hàng (GET /api/customers)
+        // 1. READ: Lấy danh sách khách hàng (GET /api/customers)
+        //    Không có page -> trả toàn bộ danh sách; có ?page=1&pageSize=10 -> trả kết quả phân trang
         [HttpGet]
-        public IActionResult GetAll()
+        public IActionResult GetAll([FromQuery] int? page, [FromQuery] int? pageSize)
         {
-            return Ok(_customers);
+            var ordered = _customers.OrderBy(c => c.CustomerId);
+            if (page == null) return Ok(ordered.ToList());
+            return Ok(PagedResult<Customer>.Create(ordered, page.Value, pageSize ?? 10));
         }
 
         // 2. READ: Lấy chi tiết một khách hàng theo ID (GET /api/customers/{id})
@@ -40,7 +43,7 @@ namespace MiniSupermarket.API.Controllers
 
         // 3. SEARCH: Tìm theo Tên hoặc Số điện thoại (GET /api/customers/search?keyword=...)
         [HttpGet("search")]
-        public IActionResult Search([FromQuery] string keyword)
+        public IActionResult Search([FromQuery] string keyword, [FromQuery] int? page, [FromQuery] int? pageSize)
         {
             if (string.IsNullOrWhiteSpace(keyword))
             {
@@ -50,9 +53,11 @@ namespace MiniSupermarket.API.Controllers
             var result = _customers
                 .Where(c => c.CustomerName.Contains(keyword, StringComparison.OrdinalIgnoreCase)
                          || c.PhoneNumber.Contains(keyword, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(c => c.CustomerId)
                 .ToList();
 
-            return Ok(result);
+            if (page == null) return Ok(result);
+            return Ok(PagedResult<Customer>.Create(result, page.Value, pageSize ?? 10));
         }
 
         // 4. CREATE: Thêm mới khách hàng (POST /api/customers)
@@ -96,9 +101,9 @@ namespace MiniSupermarket.API.Controllers
             return NoContent();
         }
 
-        // 6. DELETE: Xóa khách hàng (chỉ Admin) (DELETE /api/customers/{id})
+        // 6. DELETE: Xóa khách hàng - Admin, Cashier (DELETE /api/customers/{id})
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Admin")] // Chỉ Admin mới được xóa khách hàng
+        [Authorize(Roles = "Admin,Cashier")] // Admin và Cashier được xóa khách hàng
         public IActionResult Delete(int id)
         {
             var customer = _customers.FirstOrDefault(c => c.CustomerId == id);
