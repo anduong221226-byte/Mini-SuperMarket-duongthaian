@@ -9,7 +9,7 @@ Hệ thống quản lý siêu thị mini gồm **Web API (ASP.NET Core, .NET 8)*
 
 | Project | Mô tả |
 |---|---|
-| `MiniSupermarket.API` | Web API, dữ liệu In-Memory, Swagger UI |
+| `MiniSupermarket.API` | Web API, EF Core Code-First + SQL Server, Swagger UI |
 | `MiniSupermarket.WinForms` | Giao diện WinForms gọi API bằng `HttpClient` |
 
 ## Chức năng
@@ -33,6 +33,21 @@ Hệ thống quản lý siêu thị mini gồm **Web API (ASP.NET Core, .NET 8)*
   - `Customer.cs` có Data Annotations (`Required`, `StringLength`, `RegularExpression`, `Range`) → API tự trả `400 BadRequest`.
   - WinForms: `FormLogin` (màn hình khởi chạy), `SessionManager` + `ApiClientService`, đính kèm `Bearer Token` ở mọi lời gọi API, nút **Xóa** dùng được với Admin và Cashier.
 
+## Buổi 3 – SQL Server & Entity Framework Core (Code-First)
+
+- Thay dữ liệu In-Memory bằng **SQL Server** (CSDL `DuongThaiAnMiniSupermarketDb`), dữ liệu lưu vĩnh viễn sau khi tắt/mở lại API.
+- Gói NuGet: `Microsoft.EntityFrameworkCore.SqlServer`, `.Tools`, `.Design` (8.0.11).
+- **Models** (`Models/`): `Category`, `Product` (quan hệ 1-N với Category), `Customer` – dùng Data Annotations ánh xạ bảng (`[Table]`, `[Key]`, `[DatabaseGenerated(Identity)]`, `[Index(IsUnique)]` cho số điện thoại).
+- **`Data/SupermarketDbContext.cs`**: `DbSet<Category>`, `DbSet<Product>`, `DbSet<Customer>` + Data Seeding (5 nhóm hàng, 3 khách hàng mẫu).
+- Chuỗi kết nối trong `appsettings.json` (`ConnectionStrings:DefaultConnection`), đăng ký `AddDbContext<SupermarketDbContext>(UseSqlServer)` trong `Program.cs`.
+- `CategoriesController` và `CustomersController` viết lại bằng EF Core + `async/await` (`ToListAsync`, `FindAsync`, `SaveChangesAsync`, `AsNoTracking`), vẫn giữ `[Authorize]` theo role; phân trang chạy ngay trên SQL Server (`Skip/Take`).
+- **Tạo CSDL** (Package Manager Console, Default project = `MiniSupermarket.API`):
+  ```
+  Add-Migration InitialCreateDatabase
+  Update-Database
+  ```
+  Dùng `sa` thay cho Windows Authentication: `Server=.;Database=DuongThaiAnMiniSupermarketDb;User Id=sa;Password=...;MultipleActiveResultSets=true;TrustServerCertificate=True` (SQL Express: `Server=.\SQLEXPRESS`).
+
 ## Endpoints
 
 | Method | URL | Mô tả |
@@ -55,7 +70,7 @@ Hệ thống quản lý siêu thị mini gồm **Web API (ASP.NET Core, .NET 8)*
 
 ## Cách chạy
 
-1. Mở `Mini-SuperMarket-hotensinhvien.sln` bằng Visual Studio 2022 (cần workload *ASP.NET* và *.NET desktop*).
+1. Mở `Mini-SuperMarket-hotensinhvien.sln` bằng Visual Studio 2022 (cần workload *ASP.NET* và *.NET desktop*) và cài SQL Server; chạy `Add-Migration` + `Update-Database` (xem mục Buổi 3).
 2. Chuột phải Solution → **Configure Startup Projects** → **Multiple startup projects** → đặt cả `MiniSupermarket.API` và `MiniSupermarket.WinForms` là **Start** (API đặt lên trước).
 3. Nhấn **F5**. Swagger mở tại `https://localhost:7123/swagger`.
 4. WinForms mở màn hình **Đăng nhập** (`admin / 123456` hoặc `cashier / 123456`), sau đó chọn *Quản lý Nhóm hàng* hoặc *Quản lý Khách hàng*.
