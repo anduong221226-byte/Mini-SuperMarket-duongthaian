@@ -30,6 +30,20 @@ namespace MiniSupermarket.WinForms
         private async void FormCategoryManagement_Load(object? sender, EventArgs e)
         {
             this.Text = $"Quản lý Nhóm hàng - Quyền hiện tại: {SessionManager.CurrentRole}";
+
+            // Phân quyền giao diện: Customer chỉ xem; Cashier không được xóa; Admin toàn quyền
+            if (SessionManager.IsCustomer)
+            {
+                btnAdd.Enabled = false;
+                btnUpdate.Enabled = false;
+                btnDelete.Enabled = false;
+                this.Text = "Xem Nhóm hàng (Khách hàng - chỉ đọc)";
+            }
+            else if (!SessionManager.IsAdmin)
+            {
+                btnDelete.Enabled = false;
+                btnDelete.Text = "Xóa (Chỉ Admin)";
+            }
             await LoadDataAsync();
         }
 

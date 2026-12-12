@@ -31,7 +31,19 @@
                     var mainForm = new FormMain();
                     this.Hide();
                     mainForm.ShowDialog();
-                    this.Close(); // Đóng ứng dụng khi menu chính tắt
+
+                    if (mainForm.LoggedOut)
+                    {
+                        // Đăng xuất: quay lại màn hình đăng nhập, xóa thông tin cũ
+                        txtUser.Clear();
+                        txtPass.Clear();
+                        this.Show();
+                        txtUser.Focus();
+                    }
+                    else
+                    {
+                        this.Close(); // Tắt bằng nút X -> đóng ứng dụng
+                    }
                 }
                 else
                 {

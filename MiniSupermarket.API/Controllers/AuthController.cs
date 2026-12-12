@@ -33,6 +33,12 @@ namespace MiniSupermarket.API.Controllers
                 var token = GenerateJwtToken(request.Username, "Cashier");
                 return Ok(new { success = true, token, role = "Cashier" });
             }
+            // Khách hàng: chỉ được xem danh mục sản phẩm
+            if (request.Username == "customer" && request.Password == "123456")
+            {
+                var token = GenerateJwtToken(request.Username, "Customer");
+                return Ok(new { success = true, token, role = "Customer" });
+            }
             return Unauthorized(new { success = false, message = "Sai tài khoản hoặc mật khẩu!" });
         }
 

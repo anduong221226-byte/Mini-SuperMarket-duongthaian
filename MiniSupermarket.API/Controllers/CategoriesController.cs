@@ -6,7 +6,7 @@ namespace MiniSupermarket.API.Controllers
 {
     [Route("api/[controller]")] // Định tuyến cơ sở: /api/categories
     [ApiController]
-    [Authorize] // Bắt buộc phải có Token hợp lệ mới gọi được các API trong Controller này
+    [Authorize] // Có Token hợp lệ (mọi role, kể cả Customer) mới XEM được; thêm/sửa/xóa có [Authorize(Roles)] riêng bên dưới
     public class CategoriesController : ControllerBase
     {
         // Dữ liệu mẫu lưu tạm trên bộ nhớ RAM (In-Memory) phục vụ kiểm thử khi chưa có Database
@@ -55,8 +55,9 @@ namespace MiniSupermarket.API.Controllers
             return Ok(result);
         }
 
-        // 4. CREATE: Thêm mới nhóm hàng (POST /api/categories)
+        // 4. CREATE: Thêm mới nhóm hàng (POST /api/categories) - Admin, Cashier
         [HttpPost]
+        [Authorize(Roles = "Admin,Cashier")]
         public IActionResult Create([FromBody] Category newCat)
         {
             if (string.IsNullOrWhiteSpace(newCat.CategoryName))
@@ -72,8 +73,9 @@ namespace MiniSupermarket.API.Controllers
             return CreatedAtAction(nameof(GetById), new { id = newCat.CategoryId }, newCat);
         }
 
-        // 5. UPDATE: Cập nhật nhóm hàng (PUT /api/categories/{id})
+        // 5. UPDATE: Cập nhật nhóm hàng (PUT /api/categories/{id}) - Admin, Cashier
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin,Cashier")]
         public IActionResult Update(int id, [FromBody] Category updateCat)
         {
             var cat = _categories.FirstOrDefault(c => c.CategoryId == id);
@@ -88,8 +90,9 @@ namespace MiniSupermarket.API.Controllers
             return NoContent(); // 204
         }
 
-        // 6. DELETE: Xóa nhóm hàng (DELETE /api/categories/{id})
+        // 6. DELETE: Xóa nhóm hàng (DELETE /api/categories/{id}) - chỉ Admin
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public IActionResult Delete(int id)
         {
             var cat = _categories.FirstOrDefault(c => c.CategoryId == id);

@@ -17,6 +17,11 @@ Hệ thống quản lý siêu thị mini gồm **Web API (ASP.NET Core, .NET 8)*
 - **Categories (Nhóm hàng):** Xem, xem theo ID, tìm kiếm theo tên, thêm, sửa, xóa.
 - **Customers (Khách hàng thân thiết):** Xem, xem theo ID, tìm kiếm theo tên/SĐT, thêm (kiểm tra trùng SĐT → `409 Conflict`), sửa, xóa.
 
+- **Đăng xuất & phân quyền 3 vai trò:**
+  - Thêm tài khoản `customer / 123456` (Customer – khách hàng): chỉ **xem** Nhóm hàng, không vào được Quản lý Khách hàng (API trả 403).
+  - Nhóm hàng: GET mọi role đã đăng nhập; POST/PUT: Admin, Cashier; DELETE: chỉ Admin.
+  - `FormMain` có nút **Đăng xuất**: xóa Token/Role trong `SessionManager`, đóng các form con, quay về `FormLogin`.
+
 - **Buổi 2 – Bảo mật JWT & Phân quyền:**
   - `AuthController` (`POST /api/auth/login`) cấp JWT (HS256, hạn 2 giờ). Tài khoản mẫu: `admin / 123456` (Admin), `cashier / 123456` (Cashier).
   - Cấu hình `JwtBearer` trong `Program.cs`; Swagger có nút **Authorize** để dán Bearer token.

@@ -10,6 +10,10 @@ namespace MiniSupermarket.WinForms
         public static string JwtToken { get; set; } = string.Empty;
         public static string CurrentRole { get; set; } = string.Empty;
 
+        public static bool IsAdmin => CurrentRole == "Admin";
+        public static bool IsCashier => CurrentRole == "Cashier";
+        public static bool IsCustomer => CurrentRole == "Customer";
+
         public static void Clear()
         {
             JwtToken = string.Empty;
