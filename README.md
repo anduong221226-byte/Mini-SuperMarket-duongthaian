@@ -38,12 +38,15 @@ Hệ thống quản lý siêu thị mini gồm **Web API (ASP.NET Core, .NET 8)*
 - Thay dữ liệu In-Memory bằng **SQL Server** (CSDL `DuongThaiAnMiniSupermarketDb`), dữ liệu lưu vĩnh viễn sau khi tắt/mở lại API.
 - Gói NuGet: `Microsoft.EntityFrameworkCore.SqlServer`, `.Tools`, `.Design` (8.0.11).
 - **Models** (`Models/`): `Category`, `Product` (quan hệ 1-N với Category), `Customer` – dùng Data Annotations ánh xạ bảng (`[Table]`, `[Key]`, `[DatabaseGenerated(Identity)]`, `[Index(IsUnique)]` cho số điện thoại).
-- **`Data/SupermarketDbContext.cs`**: `DbSet<Category>`, `DbSet<Product>`, `DbSet<Customer>` + Data Seeding (5 nhóm hàng, 3 khách hàng mẫu).
+- **`Data/SupermarketDbContext.cs`**: 6 `DbSet` (`User`, `Category`, `Product`, `Customer`, `Order`, `OrderDetail`), Unique Index (Username, CategoryName, Barcode, PhoneNumber, OrderCode) + Data Seeding: 18 tài khoản, 15 nhóm hàng, 20 sản phẩm, 15 khách hàng, 15 hóa đơn, 26 dòng chi tiết hóa đơn.
+- Ba bảng bổ sung `Users`, `Orders`, `OrderDetails` được tạo bằng migration `AddUsersOrdersOrderDetails` (xem lệnh bên dưới).
 - Chuỗi kết nối trong `appsettings.json` (`ConnectionStrings:DefaultConnection`), đăng ký `AddDbContext<SupermarketDbContext>(UseSqlServer)` trong `Program.cs`.
 - `CategoriesController` và `CustomersController` viết lại bằng EF Core + `async/await` (`ToListAsync`, `FindAsync`, `SaveChangesAsync`, `AsNoTracking`), vẫn giữ `[Authorize]` theo role; phân trang chạy ngay trên SQL Server (`Skip/Take`).
 - **Tạo CSDL** (Package Manager Console, Default project = `MiniSupermarket.API`):
   ```
   Add-Migration InitialCreateDatabase
+  Update-Database
+  Add-Migration AddUsersOrdersOrderDetails
   Update-Database
   ```
   Dùng `sa` thay cho Windows Authentication: `Server=.;Database=DuongThaiAnMiniSupermarketDb;User Id=sa;Password=...;MultipleActiveResultSets=true;TrustServerCertificate=True` (SQL Express: `Server=.\SQLEXPRESS`).

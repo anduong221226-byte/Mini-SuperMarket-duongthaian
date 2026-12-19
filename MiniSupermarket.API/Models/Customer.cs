@@ -1,5 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 
 namespace MiniSupermarket.API.Models
@@ -30,5 +31,9 @@ namespace MiniSupermarket.API.Models
 
         [StringLength(50)]
         public string MembershipRank { get; set; } = "Chuẩn"; // NVARCHAR(50)
+
+        // Quan hệ 1 - N: Một khách hàng có nhiều hóa đơn
+        [JsonIgnore]
+        public virtual ICollection<Order>? Orders { get; set; }
     }
 }

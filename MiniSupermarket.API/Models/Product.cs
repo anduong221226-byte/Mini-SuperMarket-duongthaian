@@ -1,5 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace MiniSupermarket.API.Models
 {
@@ -28,5 +29,9 @@ namespace MiniSupermarket.API.Models
 
         [ForeignKey("CategoryId")]
         public virtual Category? Category { get; set; }
+
+        // Quan hệ 1 - N: Một sản phẩm xuất hiện trong nhiều dòng chi tiết hóa đơn
+        [JsonIgnore]
+        public virtual ICollection<OrderDetail>? OrderDetails { get; set; }
     }
 }
