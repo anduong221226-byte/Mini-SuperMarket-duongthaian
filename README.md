@@ -93,3 +93,41 @@ Hệ thống quản lý siêu thị mini gồm **Web API (ASP.NET Core, .NET 8)*
 ## Ảnh chụp kết quả
 
 *(Chèn ảnh Swagger và giao diện WinForms vào thư mục `docs/` rồi nhúng vào đây.)*
+
+## Buổi 4 – Single-Form Shell & Phân quyền RBAC (3 vai trò)
+
+### Kiến trúc `FormMainShell`
+```
+┌────────────────────┬──────────────────────────────────────┐
+│ panelSidebar (230) │ panelTopHeader (lblTitle, lblUserInfo)│
+│ Logo, 6 nút, Logout├──────────────────────────────────────┤
+│                    │ panelMainContent (Dock = Fill)        │
+│                    │ → nhúng động Form con                 │
+└────────────────────┴──────────────────────────────────────┘
+```
+Form con nhúng bằng `TopLevel = false`, `FormBorderStyle = None`, `Dock = Fill`; form cũ được đóng trước khi mở form mới; nút đang chọn đổi màu bằng `HighlightActiveButton`. `FormLogin` mở `FormMainShell` (thay cho `FormMain` của Buổi 3).
+
+### Danh sách Form con động
+| Form | Chức năng |
+|---|---|
+| FormPOS | Bán hàng, quét mã vạch, tra cứu khách hàng theo SĐT, thanh toán (F9) |
+| FormProductManagement | CRUD sản phẩm, tìm theo mã vạch, lọc nhóm hàng |
+| FormCategoryManagement | Quản lý nhóm hàng (Buổi 3) |
+| FormCustomerManagement | Quản lý khách hàng (Buổi 3) |
+| FormUserManagement | Tạo tài khoản, đặt lại mật khẩu, khóa/mở khóa |
+| FormQuickReport | KPI doanh thu theo ngày (chỉ Admin) |
+
+### Bảng phân quyền
+| Vai trò | Form mặc định | Được phép | Bị chặn |
+|---|---|---|---|
+| Admin | FormCategoryManagement | Tất cả 6 form | Không |
+| Cashier | FormPOS | POS, Khách hàng | Kho, sửa giá, báo cáo, tài khoản |
+| Warehouse | FormProductManagement | Sản phẩm, Danh mục | POS, doanh thu, tạo tài khoản, khách hàng |
+| Customer (Buổi 3) | FormCategoryManagement (chỉ đọc) | Xem nhóm hàng | Mọi chức năng còn lại |
+
+Phân quyền **2 lớp**: (1) ẩn nút ở Sidebar, (2) kiểm tra `SessionManager.CurrentRole` ngay trong sự kiện click; ngoài ra API cũng chặn bằng `[Authorize(Roles = ...)]`.
+
+### API bổ sung ở Buổi 4
+- `AuthController`: đăng nhập bằng 15 tài khoản mẫu (mật khẩu `123456`), tài khoản bị khóa không đăng nhập được.
+- `UsersController` (Admin), `ProductsController` (Admin/Warehouse sửa; Cashier tra mã vạch), `OrdersController` (checkout: trừ tồn kho, cộng điểm), `ReportsController` (Admin).
+- Tài khoản và hóa đơn lưu **trong bộ nhớ** (mất khi tắt API) – Buổi 5 chuyển sang SQL Server + SqlTransaction.

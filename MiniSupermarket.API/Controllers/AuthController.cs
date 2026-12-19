@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
+using MiniSupermarket.API.Services;
 using System.ComponentModel.DataAnnotations;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -22,24 +23,19 @@ namespace MiniSupermarket.API.Controllers
         [HttpPost("login")]
         public IActionResult Login([FromBody] LoginRequestDto request)
         {
-            // Tài khoản mẫu (thực tế sẽ truy vấn EF Core / SQL Server ở Buổi 3)
-            if (request.Username == "admin" && request.Password == "123456")
+            // Buổi 4: tra cứu trong kho tài khoản (15 tài khoản phân quyền Admin / Cashier / Warehouse + 3 tài khoản cũ)
+            var user = UserStore.Find(request.Username);
+            if (user == null || user.Password != request.Password)
             {
-                var token = GenerateJwtToken(request.Username, "Admin");
-                return Ok(new { success = true, token, role = "Admin" });
+                return Unauthorized(new { success = false, message = "Sai tài khoản hoặc mật khẩu!" });
             }
-            if (request.Username == "cashier" && request.Password == "123456")
+            if (!user.IsActive)
             {
-                var token = GenerateJwtToken(request.Username, "Cashier");
-                return Ok(new { success = true, token, role = "Cashier" });
+                return Unauthorized(new { success = false, message = "Tài khoản đã bị khóa!" });
             }
-            // Khách hàng: chỉ được xem danh mục sản phẩm
-            if (request.Username == "customer" && request.Password == "123456")
-            {
-                var token = GenerateJwtToken(request.Username, "Customer");
-                return Ok(new { success = true, token, role = "Customer" });
-            }
-            return Unauthorized(new { success = false, message = "Sai tài khoản hoặc mật khẩu!" });
+
+            var token = GenerateJwtToken(user.Username, user.Role);
+            return Ok(new { success = true, token, role = user.Role, fullName = user.FullName });
         }
 
         private string GenerateJwtToken(string username, string role)

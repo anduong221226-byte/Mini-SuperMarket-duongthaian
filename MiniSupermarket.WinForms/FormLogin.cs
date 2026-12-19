@@ -28,7 +28,7 @@
                     MessageBox.Show($"Đăng nhập thành công với quyền: {SessionManager.CurrentRole}",
                         "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                    var mainForm = new FormMain();
+                    var mainForm = new FormMainShell(); // Buổi 4: khung Single-Form Shell thay cho FormMain
                     this.Hide();
                     mainForm.ShowDialog();
 

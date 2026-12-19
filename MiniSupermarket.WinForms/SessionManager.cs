@@ -9,15 +9,18 @@ namespace MiniSupermarket.WinForms
     {
         public static string JwtToken { get; set; } = string.Empty;
         public static string CurrentRole { get; set; } = string.Empty;
+        public static string CurrentUsername { get; set; } = string.Empty; // Buổi 4: hiển thị trên header FormMainShell
 
         public static bool IsAdmin => CurrentRole == "Admin";
         public static bool IsCashier => CurrentRole == "Cashier";
         public static bool IsCustomer => CurrentRole == "Customer";
+        public static bool IsWarehouse => CurrentRole == "Warehouse";
 
         public static void Clear()
         {
             JwtToken = string.Empty;
             CurrentRole = string.Empty;
+            CurrentUsername = string.Empty;
         }
     }
 
@@ -31,6 +34,24 @@ namespace MiniSupermarket.WinForms
         {
             BaseAddress = new Uri(BaseUrl)
         };
+
+        // Buổi 4: HttpClient dùng chung (gắn Bearer Token mới nhất mỗi lần truy cập) cho các Form con mới
+        private static readonly HttpClient _sharedClient = new HttpClient
+        {
+            BaseAddress = new Uri(BaseUrl)
+        };
+
+        public static HttpClient Client
+        {
+            get
+            {
+                _sharedClient.DefaultRequestHeaders.Authorization =
+                    string.IsNullOrEmpty(SessionManager.JwtToken)
+                        ? null
+                        : new AuthenticationHeaderValue("Bearer", SessionManager.JwtToken);
+                return _sharedClient;
+            }
+        }
 
         // Tạo HttpClient gắn sẵn Bearer Token (dùng trong các Form quản lý)
         public static HttpClient CreateAuthenticatedClient()
@@ -86,6 +107,7 @@ namespace MiniSupermarket.WinForms
                 using var doc = JsonDocument.Parse(jsonString);
                 SessionManager.JwtToken = doc.RootElement.GetProperty("token").GetString() ?? string.Empty;
                 SessionManager.CurrentRole = doc.RootElement.GetProperty("role").GetString() ?? string.Empty;
+                SessionManager.CurrentUsername = username;
                 return true;
             }
             return false;
